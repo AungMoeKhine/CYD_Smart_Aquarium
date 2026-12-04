@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <Preferences.h>
@@ -38,7 +39,7 @@ static void IRAM_ATTR stripRenderTask(void *arg)
     xSemaphoreTake(s_semStart, portMAX_DELAY);
     canvas_t cv = { s_strip32, s_renderY0, s_renderH };
     tank_strip(&cv);
-    gfx_pack565(&cv, s_strip565[s_renderBuf], 0);
+    gfx_pack565(&cv, s_strip565[s_renderBuf], 1);
     xSemaphoreGive(s_semReady);
   }
 }
@@ -306,12 +307,31 @@ void setup()
   if (g_gfx_w > GFX_MAX_W) g_gfx_w = GFX_MAX_W;
 
   s_strip32     = (uint32_t *)malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint32_t));
-  s_strip565[0] = (uint16_t *)malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t));
-  s_strip565[1] = (uint16_t *)malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t));
+  s_strip565[0] = (uint16_t *)heap_caps_malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t), MALLOC_CAP_DMA);
+  s_strip565[1] = (uint16_t *)heap_caps_malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t), MALLOC_CAP_DMA);
+  if (!s_strip565[0]) s_strip565[0] = (uint16_t *)malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t));
+  if (!s_strip565[1]) s_strip565[1] = (uint16_t *)malloc((size_t)g_gfx_w * GFX_STRIP_H * sizeof(uint16_t));
   if (!s_strip32 || !s_strip565[0] || !s_strip565[1]) {
     Serial.println("ERR: Strip buffer alloc failed!");
     while (1) delay(1000);
   }
+
+  /* Auto-check 80 MHz SPI capability once and cache result in NVS */
+  cydr_speed_test_t spdRec = {};
+  if (!cydr_loadSpeedTest(spdRec) || spdRec.result == CYDR_SPEED_UNTESTED) {
+    displayBootMessage("Testing 80MHz SPI...");
+    int wins = 0;
+    int bad = display.stressTest(80000000, 1500, nullptr, &wins);
+    spdRec.result = (bad == 0 && wins > 0) ? CYDR_SPEED_PASSED : CYDR_SPEED_FAILED;
+    spdRec.hz = 80000000;
+    spdRec.windows = (int32_t)wins;
+    spdRec.bad = bad;
+    cydr_saveSpeedTest(spdRec);
+  }
+  if (spdRec.result == CYDR_SPEED_PASSED) {
+    display.changeSpiClock(80000000);
+  }
+  Serial.printf("SPI Clock: %u MHz\n", (unsigned)(display.spiClock() / 1000000));
 
   s_semStart = xSemaphoreCreateBinary();
   s_semReady = xSemaphoreCreateBinary();
@@ -418,10 +438,11 @@ void loop()
       xSemaphoreGive(s_semStart);
     }
 
-    /* Core 1 pushes current strip via SPI while Core 0 renders next strip in parallel! */
-    tft.pushImage(0, y0, g_gfx_w, h, s_strip565[buf]);
+    /* Core 1 queues async SPI DMA strip while Core 0 renders next strip in parallel! */
+    display.flushRegion(0, y0, g_gfx_w - 1, y0 + h - 1, s_strip565[buf], false);
     buf = nextBuf;
   }
+  display.waitFlush(); /* Ensure last DMA strip completes before next SPI touch read */
 
   /* Log measured FPS every 5 seconds */
   static uint32_t fpsFrames = 0, fpsLastMs = 0;

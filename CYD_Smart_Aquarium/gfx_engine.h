@@ -10,7 +10,7 @@ extern int g_gfx_w;
 extern int g_gfx_h;
 
 #define GFX_MAX_W     480
-#define GFX_STRIP_H   20
+#define GFX_STRIP_H   24
 
 typedef struct {
     uint32_t *px;   /* g_gfx_w * h pixels, 0x00RRGGBB, row by row */

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CYD Smart Aquarium - Web Installer</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #151f32;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #2a3954;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #13284a 0%, var(--bg) 65%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 26px;
+      max-width: 720px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .logo {
+      max-height: 56px;
+      width: auto;
+      margin: 0 auto 12px auto;
+      display: block;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-radius: 999px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+    .subtitle { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 22px; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 560px) {
+      .gallery { grid-template-columns: 1fr; }
+    }
+    .shot {
+      background: rgba(11, 18, 32, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .shot img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .shot span {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .steps {
+      text-align: left;
+      background: rgba(11, 18, 32, 0.65);
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin-bottom: 22px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text);
+    }
+    .steps ol { padding-left: 20px; }
+    .steps li { margin-bottom: 7px; line-height: 1.5; }
+    .note { font-size: 12px; color: #eab308; margin-top: 16px; line-height: 1.5; }
+  </style>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <div class="card">
+    <img src="logo.png" alt="AMK Logo" class="logo">
+    <div class="badge">ESP32 CYD Web Installer</div>
+    <h1>CYD Smart Aquarium</h1>
+    <p class="subtitle">
+      Interactive living aquarium for ESP32 Cheap Yellow Display (2.4", 2.8", 3.2", 3.5", 4.0") powered by
+      <b>AMK_CYD_Universal_TFT</b> &amp; a dual-core 3D strip renderer. Flash directly from your browser.
+    </p>
+
+    <div class="gallery">
+      <div class="shot">
+        <img src="shots/01_daylight.png" alt="Daylight Tank Preview">
+        <span>Daylight Mode &amp; 10 Species</span>
+      </div>
+      <div class="shot">
+        <img src="shots/02_feed_tap.png" alt="Feeding and Tap Interaction">
+        <span>Touch Feed, Follow &amp; Tap</span>
+      </div>
+      <div class="shot">
+        <img src="shots/03_menu_open.png" alt="Aquarium Controls and Stock Menu">
+        <span>Equipment &amp; Stock Menu</span>
+      </div>
+      <div class="shot">
+        <img src="shots/04_moonlight_sleep.png" alt="Moonlight Fish Sleep">
+        <span>Auto Sunset &amp; Moonlight Sleep</span>
+      </div>
+    </div>
+
+    <div class="features">
+      <span class="pill">10 Fish &amp; Critter Species</span>
+      <span class="pill">3D Depth &amp; Yaw Turns</span>
+      <span class="pill">Heater &amp; O2 Ecosystem</span>
+      <span class="pill">80/20 Oto &amp; Shrimp Cleaners</span>
+      <span class="pill">NTP Auto Day / Sunset / Moon</span>
+      <span class="pill">NVS Memory Persistence</span>
+      <span class="pill">LDR Auto-Dimming</span>
+    </div>
+
+    <div class="steps">
+      <ol>
+        <li>Connect your <b>ESP32 CYD</b> board via a USB data cable.</li>
+        <li>Open this page in <b>Google Chrome</b> or <b>Microsoft Edge</b>.</li>
+        <li>Click <b>Install</b> below, select your board's COM port, and wait for flashing to complete.</li>
+        <li>On first boot, connect to the <code>CYD_Aquarium_Setup</code> Wi-Fi AP to set your Wi-Fi &amp; timezone (hold <b>BOOT</b> at power-on anytime to re-open Wi-Fi setup).</li>
+      </ol>
+    </div>
+
+    <esp-web-install-button manifest="manifest.json"></esp-web-install-button>
+
+    <div class="note">
+      If flashing fails to connect, press and hold the <b>BOOT</b> button, tap <b>RST/RESET</b> once, then release <b>BOOT</b> to enter bootloader mode.
+    </div>
+  </div>
+</body>
+</html>

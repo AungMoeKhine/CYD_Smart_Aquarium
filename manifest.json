@@ -1,0 +1,16 @@
+{
+  "name": "CYD Smart Aquarium",
+  "version": "1.0.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "CYD_Smart_Aquarium.ino.merged.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

@@ -420,19 +420,20 @@ void loop()
 
   /* Step simulation & pipeline dual-core strip rendering with SPI DMA */
   tank_frame(millis());
+  int renderLimitY = tank_dock_dirty() ? g_gfx_h : tank_dock_y();
 
   int buf = 0;
   int firstH = (GFX_STRIP_H <= g_gfx_h) ? GFX_STRIP_H : g_gfx_h;
   s_renderY0 = 0; s_renderH = firstH; s_renderBuf = buf;
   xSemaphoreGive(s_semStart);
 
-  for (int y0 = 0; y0 < g_gfx_h; y0 += GFX_STRIP_H) {
+  for (int y0 = 0; y0 < renderLimitY; y0 += GFX_STRIP_H) {
     int h = (y0 + GFX_STRIP_H <= g_gfx_h) ? GFX_STRIP_H : (g_gfx_h - y0);
     xSemaphoreTake(s_semReady, portMAX_DELAY);
 
     int nextY0 = y0 + GFX_STRIP_H;
     int nextBuf = 1 - buf;
-    if (nextY0 < g_gfx_h) {
+    if (nextY0 < renderLimitY) {
       int nextH = (nextY0 + GFX_STRIP_H <= g_gfx_h) ? GFX_STRIP_H : (g_gfx_h - nextY0);
       s_renderY0 = nextY0; s_renderH = nextH; s_renderBuf = nextBuf;
       xSemaphoreGive(s_semStart);

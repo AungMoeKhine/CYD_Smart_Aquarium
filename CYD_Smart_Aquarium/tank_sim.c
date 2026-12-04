@@ -4,6 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#define SIM_HOT IRAM_ATTR
+#else
+#define SIM_HOT
+#endif
+
 #define PI          3.14159265f
 #define TICK_MS     10
 #define MAX_TICKS   300
@@ -162,6 +169,7 @@ static int      s_nblades = 0;
 
 static tank_tool_t s_tool = TOOL_FEED;
 static int         s_menu_open = 0;
+static int         s_dock_dirty = 2;
 static int         s_finger = 0;
 static uint32_t    s_last_ms = 0;
 static uint32_t    s_now_ms = 0;
@@ -327,6 +335,20 @@ int tank_settings_dirty(void)
     int d = s_settings_dirty;
     s_settings_dirty = 0;
     return d;
+}
+
+int tank_dock_dirty(void)
+{
+    if (s_dock_dirty > 0) {
+        s_dock_dirty--;
+        return 1;
+    }
+    return 0;
+}
+
+int tank_dock_y(void)
+{
+    return BASE_Y;
 }
 
 void tank_set_ecology(const tank_ecology_t *eco)
@@ -866,7 +888,7 @@ static inline int grain(int x, int y)
     return (int)((h >> 24) & 31);
 }
 
-static void draw_background(canvas_t *cv)
+static void SIM_HOT draw_background(canvas_t *cv)
 {
     int s_lo = (int)floorf(g_view.surf_lo) - 1;
     int s_hi = (int)ceilf(g_view.surf_hi) + 1;
@@ -920,10 +942,11 @@ static void draw_background(canvas_t *cv)
                 float k = g_view.ray_k[i] * f * f;
                 float cx = g_view.ray_x[i] + d_ray * 0.25f;
                 float hw = g_view.ray_w[i] + d_ray * 0.08f;
+                float inv_hw = (hw > 0.1f) ? (1.0f / hw) : 0.0f;
                 int xa = (int)ceilf(cx - hw); if (xa < 0) xa = 0;
                 int xb = (int)floorf(cx + hw); if (xb >= g_gfx_w) xb = g_gfx_w - 1;
                 for (int x = xa; x <= xb; x++) {
-                    float a = k * (1.0f - fabsf((float)x - cx) / hw);
+                    float a = k * (1.0f - fabsf((float)x - cx) * inv_hw);
                     if (a > 0.0f) row[x] = gfx_add(row[x], gfx_scale(ray_c, (uint32_t)a));
                 }
             }
@@ -1041,7 +1064,7 @@ static void draw_rocks_and_equipment(canvas_t *cv)
     }
 }
 
-static void draw_fish(canvas_t *cv, const fish_look_t *fl)
+static void SIM_HOT draw_fish(canvas_t *cv, const fish_look_t *fl)
 {
     if (!gfx_touches(cv, fl->ya, fl->yb)) return;
     const fish_sprite_t *spr = &FISH_SPRITES[fl->kind];
@@ -1169,7 +1192,7 @@ static void draw_ui(canvas_t *cv)
     }
 }
 
-void tank_strip(canvas_t *cv)
+void SIM_HOT tank_strip(canvas_t *cv)
 {
     draw_background(cv);
 
@@ -1344,6 +1367,7 @@ void tank_touch(int x, int y, int down)
             s_tool = (tank_tool_t)idx;
             s_menu_open = 0;
         }
+        s_dock_dirty = 2;
         return;
     }
 
@@ -1351,6 +1375,7 @@ void tank_touch(int x, int y, int down)
         int mx = 8, my = TOP_BAR_H + 4, mw = g_gfx_w - 16, mh = BASE_Y - TOP_BAR_H - 8;
         if (x < mx || x > mx + mw || y < my || y > my + mh || (x > mx + mw - 24 && y < my + 20)) {
             s_menu_open = 0;
+            s_dock_dirty = 2;
             return;
         }
         int tsc = (g_gfx_w >= 460) ? 2 : 1;

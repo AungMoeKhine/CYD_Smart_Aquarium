@@ -80,6 +80,10 @@ void tank_touch(int x, int y, int down);
 /* Returns 1 once when settings changed and should be saved to NVS */
 int tank_settings_dirty(void);
 
+/* Returns 1 when bottom dock needs redraw, and Y coordinate where dock begins */
+int tank_dock_dirty(void);
+int tank_dock_y(void);
+
 #ifdef __cplusplus
 }
 #endif
